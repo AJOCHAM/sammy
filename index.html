@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAMMY</title>
+<meta name="theme-color" content="#f4f1ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23b8ff2c' stroke='%23111' stroke-width='5'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial Black,Arial' font-weight='900' font-size='36' fill='%23111'%3ES%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f4f1ea; --ink:#111;
+    --pink:#ff4fa3; --lime:#b8ff2c; --cyan:#3de0ff; --orange:#ff8a1f; --violet:#8b5cff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+  body{
+    font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;
+    user-select:none;-webkit-user-select:none;
+    background-image:radial-gradient(rgba(17,17,17,.13) 1.4px, transparent 1.6px);
+    background-size:26px 26px;
+  }
+
+  /* Laufbänder */
+  .band{
+    position:fixed;left:-10vw;width:120vw;
+    border-block:3px solid var(--ink);
+    overflow:hidden;white-space:nowrap;pointer-events:none;
+    font-size:clamp(18px,2.6vw,30px);letter-spacing:.04em;line-height:1;
+    padding:.55em 0;
+  }
+  .band span{display:inline-block;animation:marquee 22s linear infinite}
+  .band.b1{top:24%;transform:rotate(-6deg);background:var(--ink);color:var(--lime)}
+  .band.b2{top:68%;transform:rotate(4deg);background:var(--pink);color:var(--ink)}
+  .band.b2 span{animation-direction:reverse;animation-duration:28s}
+  @keyframes marquee{to{transform:translateX(-50%)}}
+
+  /* Buchstaben */
+  .letter{
+    position:fixed;left:0;top:0;
+    font-weight:900;line-height:.9;
+    -webkit-text-stroke:.045em var(--ink);paint-order:stroke fill;
+    text-shadow:.07em .07em 0 var(--ink);
+    cursor:grab;touch-action:none;will-change:transform;
+    padding:0 .03em .05em 0;
+  }
+  .letter.grab{cursor:grabbing}
+
+  /* Rahmen-UI */
+  .ui{position:fixed;inset:0;pointer-events:none;z-index:10;
+    padding:clamp(14px,3vw,34px);
+    padding-top:max(clamp(14px,3vw,34px),env(safe-area-inset-top));
+    padding-bottom:max(clamp(14px,3vw,34px),env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;justify-content:space-between}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .row.bottom{align-items:flex-end}
+
+  .sticker{
+    background:#fff;border:3px solid var(--ink);border-radius:999px;
+    box-shadow:4px 4px 0 var(--ink);
+    padding:.5em 1em;font-size:clamp(11px,1.1vw,14px);letter-spacing:.06em;
+  }
+  .sticker.tilt{transform:rotate(-4deg)}
+  .star{width:clamp(56px,7vw,86px);animation:spin 9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .btns{display:flex;gap:12px;pointer-events:auto}
+  button{
+    font:inherit;font-size:clamp(12px,1.2vw,15px);letter-spacing:.05em;
+    border:3px solid var(--ink);border-radius:14px;padding:.7em 1.1em;
+    box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink);
+    transition:transform .08s, box-shadow .08s;
+  }
+  button:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+  button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  #shake{background:var(--lime)}
+  #order{background:var(--cyan)}
+  .hint{font-size:clamp(11px,1vw,13px);letter-spacing:.08em;background:var(--ink);color:#fff;
+    padding:.45em .8em;border-radius:8px;transform:rotate(2deg)}
+
+  .intro .letter{opacity:0}
+
+  @media (max-width:640px){
+    .hint{display:none}
+    .row.bottom{justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .band span,.star{animation:none}
+  }
+</style>
+</head>
+<body class="intro">
+  <div class="band b1" aria-hidden="true"><span id="m1"></span></div>
+  <div class="band b2" aria-hidden="true"><span id="m2"></span></div>
+
+  <h1 id="word" aria-label="SAMMY"></h1>
+
+  <div class="ui">
+    <div class="row">
+      <div class="sticker tilt">sammy.designstube.de</div>
+      <svg class="star" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M50 4 L61 36 L95 36 L68 57 L78 92 L50 71 L22 92 L32 57 L5 36 L39 36 Z"
+              fill="#ff8a1f" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="row bottom">
+      <div class="hint" id="hint">↖ schnapp dir einen Buchstaben &amp; wirf ihn!</div>
+      <div class="btns">
+        <button id="shake">Schütteln</button>
+        <button id="order">Aufräumen</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const WORD = 'SAMMY';
+  const COLORS = ['#ff4fa3', '#b8ff2c', '#3de0ff', '#ff8a1f', '#8b5cff'];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touch = matchMedia('(hover: none)').matches;
+  const wordEl = document.getElementById('word');
+
+  // Laufbänder füllen
+  const fill = (el, txt) => { el.textContent = (txt + '   ').repeat(16); };
+  fill(document.getElementById('m1'), 'SAMMY ✦ SAMMY ✦ SAMMY ✦');
+  fill(document.getElementById('m2'), 'HI! ★ HI! ★ HI! ★');
+  if (touch) document.getElementById('hint').textContent = 'schnapp dir einen Buchstaben!';
+
+  // Buchstaben anlegen
+  const L = [...WORD].map((ch, i) => {
+    const el = document.createElement('div');
+    el.className = 'letter';
+    el.textContent = ch;
+    el.style.color = COLORS[i % COLORS.length];
+    wordEl.appendChild(el);
+    return { el, ch, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, w: 0, h: 0, r: 0, tx: 0, ty: 0, ph: Math.random() * 6.28 };
+  });
+
+  let W, H, mode = 'order', grabbed = null, last = 0;
+  const G = () => H * 0.0016;
+
+  function layout(first) {
+    W = innerWidth; H = innerHeight;
+    const size = Math.min(W * 0.21, H * 0.36);
+    L.forEach(l => { l.el.style.fontSize = size + 'px'; });
+    L.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; l.r = Math.min(l.w, l.h) * 0.5; });
+    const gap = size * 0.02;
+    const total = L.reduce((s, l) => s + l.w, 0) + gap * (L.length - 1);
+    let x = (W - total) / 2;
+    L.forEach((l, i) => {
+      l.tx = x + l.w / 2;
+      l.ty = H * 0.47 + (i % 2 ? size * 0.04 : -size * 0.04);
+      x += l.w + gap;
+      if (first) {
+        l.x = l.tx + (Math.random() - 0.5) * W * 0.3;
+        l.y = -l.h - Math.random() * H * 0.6;
+        l.a = (Math.random() - 0.5) * 1.2;
+        l.delay = i * 110;
+      }
+      l.x = Math.min(Math.max(l.x, l.w / 2), W - l.w / 2);
+    });
+  }
+
+  function render() {
+    for (const l of L) {
+      l.el.style.transform = `translate(${l.x - l.w / 2}px, ${l.y - l.h / 2}px) rotate(${l.a}rad)`;
+    }
+  }
+
+  function step(now) {
+    const dt = Math.min(2, (now - last) / 16.67 || 1); last = now;
+    const t = now / 1000;
+
+    for (const l of L) {
+      if (l === grabbed) continue;
+      if (mode === 'order') {
+        if (l.delay > 0) { l.delay -= 16.67 * dt; continue; }
+        const bob = reduced ? 0 : Math.sin(t * 2 + l.ph) * H * 0.008;
+        l.vx += (l.tx - l.x) * 0.06 * dt;
+        l.vy += (l.ty + bob - l.y) * 0.06 * dt;
+        l.va += (Math.sin(t * 1.6 + l.ph) * (reduced ? 0 : 0.05) - l.a) * 0.08 * dt;
+        l.vx *= 0.82; l.vy *= 0.82; l.va *= 0.8;
+      } else {
+        l.vy += G() * dt;
+        l.vx *= 0.995; l.vy *= 0.995; l.va *= 0.985;
+      }
+      l.x += l.vx * dt; l.y += l.vy * dt; l.a += l.va * dt;
+
+      if (mode === 'chaos') {
+        const hw = l.w / 2, hh = l.h / 2;
+        if (l.y + hh > H) {
+          l.y = H - hh;
+          if (l.vy > 0) l.vy *= -0.5;
+          l.vx *= 0.9;
+          l.va = l.va * 0.7 + (-l.a) * 0.15; // landet wieder aufrecht
+          if (Math.abs(l.vy) < 1) l.vy = 0;
+        }
+        if (l.y - hh < -H * 0.5) { l.y = -H * 0.5 + hh; l.vy = Math.abs(l.vy) * 0.5; }
+        if (l.x - hw < 0) { l.x = hw; l.vx = Math.abs(l.vx) * 0.7; l.va += 0.05; }
+        if (l.x + hw > W) { l.x = W - hw; l.vx = -Math.abs(l.vx) * 0.7; l.va -= 0.05; }
+      }
+    }
+
+    // Buchstaben stoßen sich gegenseitig ab
+    if (mode === 'chaos') {
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], b = L[j];
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+        const min = a.r + b.r;
+        if (d < min) {
+          const nx = dx / d, ny = dy / d, push = (min - d) / 2;
+          if (a !== grabbed) { a.x -= nx * push; a.y -= ny * push; }
+          if (b !== grabbed) { b.x += nx * push; b.y += ny * push; }
+          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (rv < 0) {
+            const imp = -rv * 0.8;
+            if (a !== grabbed) { a.vx -= nx * imp; a.vy -= ny * imp; a.va -= imp * 0.01; }
+            if (b !== grabbed) { b.vx += nx * imp; b.vy += ny * imp; b.va += imp * 0.01; }
+          }
+        }
+      }
+    }
+
+    render();
+    requestAnimationFrame(step);
+  }
+
+  // Ziehen & Werfen
+  let px = 0, py = 0, pt = 0, offX = 0, offY = 0;
+  L.forEach(l => {
+    l.el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      grabbed = l; mode = 'chaos';
+      l.el.classList.add('grab'); l.el.style.zIndex = 5;
+      l.el.setPointerCapture(e.pointerId);
+      offX = e.clientX - l.x; offY = e.clientY - l.y;
+      px = e.clientX; py = e.clientY; pt = performance.now();
+      l.vx = l.vy = 0;
+      L.forEach(o => { if (o !== l) o.el.style.zIndex = 1; });
+    });
+    l.el.addEventListener('pointermove', e => {
+      if (grabbed !== l) return;
+      const now = performance.now(), d = Math.max(8, now - pt) / 16.67;
+      l.vx = (e.clientX - px) / d; l.vy = (e.clientY - py) / d;
+      l.x = e.clientX - offX; l.y = e.clientY - offY;
+      l.va = l.vx * 0.004;
+      px = e.clientX; py = e.clientY; pt = now;
+    });
+    const release = () => {
+      if (grabbed !== l) return;
+      const cap = H * 0.06;
+      l.vx = Math.max(-cap, Math.min(cap, l.vx));
+      l.vy = Math.max(-cap, Math.min(cap, l.vy));
+      l.va = l.vx * 0.01;
+      l.el.classList.remove('grab');
+      grabbed = null;
+    };
+    l.el.addEventListener('pointerup', release);
+    l.el.addEventListener('pointercancel', release);
+  });
+
+  function shake() {
+    mode = 'chaos';
+    L.forEach(l => {
+      l.vy -= H * (0.025 + Math.random() * 0.03);
+      l.vx += (Math.random() - 0.5) * W * 0.04;
+      l.va += (Math.random() - 0.5) * 0.4;
+    });
+  }
+  function order() { mode = 'order'; L.forEach(l => { l.delay = 0; l.va += (Math.random() - 0.5) * 0.3; }); }
+
+  document.getElementById('shake').addEventListener('click', shake);
+  document.getElementById('order').addEventListener('click', order);
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); shake(); }
+    if (e.key === 'Escape' || e.key === 'Enter') order();
+  });
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => layout(false), 100); });
+
+  layout(true);
+  if (reduced) L.forEach(l => { l.x = l.tx; l.y = l.ty; l.a = 0; l.delay = 0; });
+  render();
+  document.body.classList.remove('intro');
+  requestAnimationFrame(t => { last = t; step(t); });
+})();
+</script>
+</body>
+</html>
