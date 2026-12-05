@@ -3,286 +3,516 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SAMMY</title>
-<meta name="theme-color" content="#f4f1ea">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='14' fill='%23b8ff2c' stroke='%23111' stroke-width='5'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial Black,Arial' font-weight='900' font-size='36' fill='%23111'%3ES%3C/text%3E%3C/svg%3E">
+<title>SAMMY TV</title>
+<meta name="theme-color" content="#000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000'/%3E%3Cpath d='M6 20H58M6 44H58M20 6V58M44 6V58' stroke='%2300e5ff' stroke-width='4'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial Black,Arial' font-weight='900' font-size='34' fill='%23fff'%3ES%3C/text%3E%3C/svg%3E">
 <style>
-  :root{
-    --bg:#f4f1ea; --ink:#111;
-    --pink:#ff4fa3; --lime:#b8ff2c; --cyan:#3de0ff; --orange:#ff8a1f; --violet:#8b5cff;
-  }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
-  body{
-    font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;
-    user-select:none;-webkit-user-select:none;
-    background-image:radial-gradient(rgba(17,17,17,.13) 1.4px, transparent 1.6px);
-    background-size:26px 26px;
+  html,body{height:100%;overflow:hidden;background:#000}
+  body{font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;color:#fff;
+    user-select:none;-webkit-user-select:none;cursor:pointer}
+
+  /* Röhrenbildschirm */
+  .tv{position:fixed;inset:clamp(6px,1.4vw,18px);border-radius:3.5% / 5.5%;overflow:hidden;
+    background:#000;box-shadow:0 0 0 2px #111, 0 0 60px rgba(0,229,255,.12)}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .scan{position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(180deg,rgba(0,0,0,.42) 0 2px,transparent 2px 4px);
+    mix-blend-mode:multiply}
+  .roll{position:absolute;left:0;right:0;height:18%;top:-20%;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(255,255,255,.06),transparent);
+    animation:roll 7s linear infinite}
+  @keyframes roll{to{top:120%}}
+  .glass{position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.85) 100%),
+      radial-gradient(ellipse 60% 40% at 30% 18%,rgba(255,255,255,.07),transparent 70%)}
+  .flicker{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0;
+    animation:flick 4.3s steps(1) infinite}
+  @keyframes flick{0%,96%{opacity:0}96.5%{opacity:.05}97%{opacity:0}98%{opacity:.03}99%{opacity:0}}
+
+  /* Name */
+  .stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  h1{
+    font-weight:900;font-size:clamp(62px,17vw,230px);line-height:1;letter-spacing:-.01em;
+    white-space:nowrap;
+    background:linear-gradient(180deg,#ffffff 0%,#dfe9f5 40%,#8aa0b8 52%,#ffffff 60%,#c9d6e6 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 1px #fff) drop-shadow(5px 5px 0 #000) drop-shadow(0 0 26px rgba(255,255,255,.25));
+    transform:skewX(-6deg);
   }
+  h1.rgb{filter:drop-shadow(-6px 0 0 rgba(255,0,90,.9)) drop-shadow(6px 0 0 rgba(0,229,255,.9)) drop-shadow(5px 5px 0 #000)}
+  h1.stut{font-size:clamp(40px,11vw,160px)}
 
-  /* Laufbänder */
-  .band{
-    position:fixed;left:-10vw;width:120vw;
-    border-block:3px solid var(--ink);
-    overflow:hidden;white-space:nowrap;pointer-events:none;
-    font-size:clamp(18px,2.6vw,30px);letter-spacing:.04em;line-height:1;
-    padding:.55em 0;
-  }
-  .band span{display:inline-block;animation:marquee 22s linear infinite}
-  .band.b1{top:24%;transform:rotate(-6deg);background:var(--ink);color:var(--lime)}
-  .band.b2{top:68%;transform:rotate(4deg);background:var(--pink);color:var(--ink)}
-  .band.b2 span{animation-direction:reverse;animation-duration:28s}
-  @keyframes marquee{to{transform:translateX(-50%)}}
 
-  /* Buchstaben */
-  .letter{
-    position:fixed;left:0;top:0;
-    font-weight:900;line-height:.9;
-    -webkit-text-stroke:.045em var(--ink);paint-order:stroke fill;
-    text-shadow:.07em .07em 0 var(--ink);
-    cursor:grab;touch-action:none;will-change:transform;
-    padding:0 .03em .05em 0;
-  }
-  .letter.grab{cursor:grabbing}
+  /* Kopf + Name */
+  .stage{flex-direction:column;display:flex;align-items:center;justify-content:center;padding-bottom:15vh}
+  .head{height:clamp(280px,74vh,760px);aspect-ratio:400/470;will-change:transform;
+    filter:drop-shadow(6px 6px 0 #000) drop-shadow(0 0 22px rgba(0,229,255,.35))}
+  .head.rgb{filter:drop-shadow(-7px 0 0 rgba(255,0,90,.85)) drop-shadow(7px 0 0 rgba(0,229,255,.85)) drop-shadow(6px 6px 0 #000)}
+  .head svg{width:100%;height:100%;display:block;overflow:visible}
+  .stage h1{font-size:clamp(54px,12vw,170px);margin-top:calc(clamp(280px,74vh,760px) * -0.24)}
+  .stage h1.stut{font-size:clamp(36px,8vw,120px)}
+  .lens-shine{animation:shine 3.8s ease-in-out infinite}
+  @keyframes shine{0%,55%{transform:translateX(-120px)}85%,100%{transform:translateX(140px)}}
+  @media (max-width:640px){ .head{height:min(60vh,calc(100vw * 470 / 400))} .stage h1{margin-top:-14vh} }
+  .scanner{animation:scanner 1.8s ease-in-out infinite alternate}
+  @keyframes scanner{from{transform:translateX(-80px)}to{transform:translateX(80px)}}
+  .ring{animation:ring 1.6s ease-in-out infinite}
+  @keyframes ring{50%{opacity:.25}}
+  .blink{animation:blink 1.2s steps(1) infinite}
+  .bar{transition:y .07s, height .07s}
 
-  /* Rahmen-UI */
-  .ui{position:fixed;inset:0;pointer-events:none;z-index:10;
-    padding:clamp(14px,3vw,34px);
-    padding-top:max(clamp(14px,3vw,34px),env(safe-area-inset-top));
-    padding-bottom:max(clamp(14px,3vw,34px),env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;justify-content:space-between}
-  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-  .row.bottom{align-items:flex-end}
+  /* Sender-Einblendungen */
+  .osd{position:absolute;inset:0;pointer-events:none;
+    font-family:ui-monospace,"SF Mono",Menlo,"Courier New",monospace;font-weight:700;
+    font-size:clamp(11px,1.35vw,17px);letter-spacing:.14em;
+    padding:clamp(16px,3vw,36px);display:flex;flex-direction:column;justify-content:space-between;
+    text-shadow:2px 2px 0 #000}
+  .osd .row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .live{display:flex;align-items:center;gap:.6em}
+  .live i{width:.8em;height:.8em;border-radius:50%;background:#ff1e3c;box-shadow:0 0 10px #ff1e3c;
+    animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .chan{font-family:"Arial Black",Arial,sans-serif;font-size:1.5em;letter-spacing:.02em;
+    color:#ffe600;text-shadow:3px 3px 0 #000}
+  .tc{color:#9ff}
+  .snd{pointer-events:auto;cursor:pointer;font:inherit;font-size:.85em;letter-spacing:.12em;
+    color:#fff;background:rgba(0,0,0,.55);border:2px solid #fff;border-radius:6px;padding:.4em .7em;
+    text-shadow:none}
+  .snd:hover{background:#ff1e3c}
 
-  .sticker{
-    background:#fff;border:3px solid var(--ink);border-radius:999px;
-    box-shadow:4px 4px 0 var(--ink);
-    padding:.5em 1em;font-size:clamp(11px,1.1vw,14px);letter-spacing:.06em;
-  }
-  .sticker.tilt{transform:rotate(-4deg)}
-  .star{width:clamp(56px,7vw,86px);animation:spin 9s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
+  .ticker{position:absolute;left:0;right:0;bottom:clamp(64px,11vh,110px);pointer-events:none;
+    background:#ffe600;color:#000;border-block:3px solid #000;overflow:hidden;white-space:nowrap;
+    font-family:"Arial Black",Arial,sans-serif;font-size:clamp(13px,1.6vw,20px);padding:.45em 0;
+    transform:skewY(-1.5deg)}
+  .ticker .tag{position:absolute;left:0;top:0;bottom:0;z-index:2;background:#ff1e3c;color:#fff;
+    padding:.45em 1em;border-right:3px solid #000}
+  .ticker span.run{display:inline-block;padding-left:100%;animation:tick 26s linear infinite}
+  @keyframes tick{to{transform:translateX(-100%)}}
 
-  .btns{display:flex;gap:12px;pointer-events:auto}
-  button{
-    font:inherit;font-size:clamp(12px,1.2vw,15px);letter-spacing:.05em;
-    border:3px solid var(--ink);border-radius:14px;padding:.7em 1.1em;
-    box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink);
-    transition:transform .08s, box-shadow .08s;
-  }
-  button:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
-  button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
-  #shake{background:var(--lime)}
-  #order{background:var(--cyan)}
-  .hint{font-size:clamp(11px,1vw,13px);letter-spacing:.08em;background:var(--ink);color:#fff;
-    padding:.45em .8em;border-radius:8px;transform:rotate(2deg)}
+  .tv.jolt{animation:jolt .18s steps(2) 2}
+  @keyframes jolt{0%{transform:translate(0,0)}50%{transform:translate(-7px,3px)}100%{transform:translate(6px,-2px)}}
 
-  .intro .letter{opacity:0}
-
-  @media (max-width:640px){
-    .hint{display:none}
-    .row.bottom{justify-content:center}
-  }
   @media (prefers-reduced-motion:reduce){
-    .band span,.star{animation:none}
+    .roll,.flicker,.ticker span.run,.live i{animation:none}
   }
 </style>
 </head>
-<body class="intro">
-  <div class="band b1" aria-hidden="true"><span id="m1"></span></div>
-  <div class="band b2" aria-hidden="true"><span id="m2"></span></div>
+<body>
+  <div class="tv" id="tv">
+    <canvas id="c"></canvas>
+    <div class="stage">
+    <div class="head" id="head" aria-hidden="true">
+      <svg viewBox="0 0 400 470">
+        <defs>
+          <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f4f7fb"/>
+            <stop offset=".35" stop-color="#c9d1dd"/>
+            <stop offset=".55" stop-color="#8e99ab"/>
+            <stop offset=".7" stop-color="#dfe5ee"/>
+            <stop offset="1" stop-color="#7a8597"/>
+          </linearGradient>
+          <linearGradient id="chromeDark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a7b0bf"/><stop offset="1" stop-color="#5d6779"/>
+          </linearGradient>
+          <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#05061a"/>
+            <stop offset=".5" stop-color="#1a1f5c"/>
+            <stop offset=".72" stop-color="#ff2bd6"/>
+            <stop offset=".86" stop-color="#ffb000"/>
+            <stop offset="1" stop-color="#140422"/>
+          </linearGradient>
+          <radialGradient id="led" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ff2b4f"/><stop offset="1" stop-color="rgba(255,43,79,0)"/>
+          </radialGradient>
+          <clipPath id="visorClip"><path d="M100 212 Q200 194 300 212 L296 246 Q280 274 236 270 Q212 265 200 252 Q188 265 164 270 Q120 274 104 246 Z"/></clipPath>
+          <clipPath id="mouthClip"><path d="M140 300 Q200 368 260 300 Q200 318 140 300 Z"/></clipPath>
+        </defs>
 
-  <h1 id="word" aria-label="SAMMY"></h1>
+        <g stroke="#14161c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+          <!-- Schultern / T-Shirt -->
+          <path d="M20 470 C32 398 100 368 150 360 L250 360 C300 368 368 398 380 470 Z" fill="#f3f3f3"/>
+          <path d="M60 470 C72 425 104 400 136 390" fill="none" stroke="#cfd2da" stroke-width="4"/>
+          <path d="M340 470 C328 425 296 400 264 390" fill="none" stroke="#cfd2da" stroke-width="4"/>
+          <!-- Hals: Metallringe -->
+          <rect x="164" y="300" width="72" height="72" rx="8" fill="url(#chromeDark)"/>
+          <path d="M166 318 H234 M166 336 H234 M166 354 H234" stroke="#3b4250" stroke-width="4"/>
+          <!-- Kabel -->
+          <path d="M172 330 C150 345 140 362 132 380" fill="none" stroke="#14161c" stroke-width="12"/>
+          <path d="M172 330 C150 345 140 362 132 380" fill="none" stroke="#ff2bd6" stroke-width="6"/>
+          <path d="M228 330 C250 345 260 362 268 380" fill="none" stroke="#14161c" stroke-width="12"/>
+          <path d="M228 330 C250 345 260 362 268 380" fill="none" stroke="#00e5ff" stroke-width="6"/>
+          <!-- Kragen -->
+          <path d="M150 360 Q200 408 250 360" fill="none" stroke="#14161c" stroke-width="16"/>
+          <path d="M150 360 Q200 408 250 360" fill="none" stroke="#e6e7ee" stroke-width="9"/>
 
-  <div class="ui">
-    <div class="row">
-      <div class="sticker tilt">sammy.designstube.de</div>
-      <svg class="star" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M50 4 L61 36 L95 36 L68 57 L78 92 L50 71 L22 92 L32 57 L5 36 L39 36 Z"
-              fill="#ff8a1f" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+          <!-- Ohr-Lautsprecher -->
+          <circle cx="98" cy="248" r="30" fill="url(#chromeDark)"/>
+          <circle cx="98" cy="248" r="18" fill="#101218"/>
+          <circle cx="302" cy="248" r="30" fill="url(#chromeDark)"/>
+          <circle cx="302" cy="248" r="18" fill="#101218"/>
+        </g>
+        <circle class="ring" cx="98" cy="248" r="11" fill="none" stroke="#00e5ff" stroke-width="4"/>
+        <circle class="ring" cx="302" cy="248" r="11" fill="none" stroke="#00e5ff" stroke-width="4"/>
+
+        <!-- Kopf: Chrom -->
+        <path d="M200 112 C276 112 306 166 304 236 C302 304 266 350 200 356 C134 350 98 304 96 236 C94 166 124 112 200 112 Z"
+              fill="url(#chrome)" stroke="#14161c" stroke-width="5"/>
+        <!-- Plattennähte -->
+        <g fill="none" stroke="#5d6779" stroke-width="3" stroke-linecap="round">
+          <path d="M200 268 L200 290"/>
+          <path d="M120 282 Q150 296 160 330"/>
+          <path d="M280 282 Q250 296 240 330"/>
+          <path d="M170 344 Q200 352 230 344"/>
+        </g>
+        <!-- Glanzlicht -->
+        <path d="M124 270 Q128 300 150 324" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+        <!-- Schrauben -->
+        <g fill="#e9edf3" stroke="#14161c" stroke-width="3">
+          <circle cx="128" cy="292" r="7"/><circle cx="272" cy="292" r="7"/>
+          <circle cx="200" cy="338" r="6"/>
+        </g>
+        <g stroke="#14161c" stroke-width="2.5" stroke-linecap="round">
+          <path d="M124 292 H132"/><path d="M268 292 H276"/><path d="M197 338 H203"/>
+        </g>
+
+        <!-- LED-Mund -->
+        <g>
+          <path d="M140 300 Q200 368 260 300 Q200 318 140 300 Z" fill="#07080d" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/>
+          <g clip-path="url(#mouthClip)" id="mouthBars" fill="#00e5ff"><rect class="bar" x="150" y="300" width="7" height="40" rx="2"/><rect class="bar" x="160" y="300" width="7" height="40" rx="2"/><rect class="bar" x="170" y="300" width="7" height="40" rx="2"/><rect class="bar" x="180" y="300" width="7" height="40" rx="2"/><rect class="bar" x="190" y="300" width="7" height="40" rx="2"/><rect class="bar" x="200" y="300" width="7" height="40" rx="2"/><rect class="bar" x="210" y="300" width="7" height="40" rx="2"/><rect class="bar" x="220" y="300" width="7" height="40" rx="2"/><rect class="bar" x="230" y="300" width="7" height="40" rx="2"/><rect class="bar" x="240" y="300" width="7" height="40" rx="2"/></g>
+          <path d="M140 300 Q200 368 260 300" fill="none" stroke="#00e5ff" stroke-width="2" opacity=".6"/>
+        </g>
+
+        <!-- Haare (Sammys blonde Frisur) -->
+        <g stroke="#14161c" stroke-width="5" stroke-linejoin="round">
+          <path d="M150 84 L132 50 L174 72 Z" fill="#d9a655"/>
+          <path d="M194 66 L204 30 L228 66 Z" fill="#d9a655"/>
+          <path d="M246 74 L284 48 L272 94 Z" fill="#d9a655"/>
+          <path d="M302 120 L334 104 L316 148 Z" fill="#d9a655"/>
+          <path d="M100 132 L72 118 L92 162 Z" fill="#d9a655"/>
+          <path d="M90 232 C70 148 116 62 202 58 C290 56 338 140 310 232 L302 204 L288 214 L274 184 L258 206 L242 178 L225 204 L208 176 L191 204 L175 178 L158 205 L142 181 L127 208 L112 188 Z" fill="#d9a655"/>
+        </g>
+        <g fill="none" stroke-linecap="round">
+          <path d="M140 92 Q168 76 200 78" stroke="#f6d48c" stroke-width="7"/>
+          <path d="M214 76 Q252 80 276 102" stroke="#f6d48c" stroke-width="7"/>
+          <path d="M116 140 Q124 114 150 100" stroke="#f6d48c" stroke-width="6"/>
+          <path d="M200 72 Q196 118 188 166" stroke="#a9742f" stroke-width="4"/>
+          <path d="M242 84 Q254 128 254 174" stroke="#a9742f" stroke-width="4"/>
+          <path d="M160 88 Q148 128 148 170" stroke="#a9742f" stroke-width="4"/>
+          <path d="M282 118 Q294 158 292 194" stroke="#a9742f" stroke-width="4"/>
+          <path d="M120 130 Q110 170 116 190" stroke="#a9742f" stroke-width="4"/>
+        </g>
+
+        <!-- Visier -->
+        <g stroke="#0b0c12" stroke-linejoin="round">
+          <path d="M100 212 Q200 194 300 212 L296 246 Q280 274 236 270 Q212 265 200 252 Q188 265 164 270 Q120 274 104 246 Z" fill="url(#visor)" stroke-width="7"/>
+          <g clip-path="url(#visorClip)" stroke="none">
+            <path d="M90 232 H310" stroke="#ffe600" stroke-width="2" opacity=".6"/>
+            <path d="M90 242 H310" stroke="#00e5ff" stroke-width="2" opacity=".45"/>
+            <g class="lens-shine"><path d="M150 196 L178 196 L148 280 L120 280 Z" fill="#fff" opacity=".45"/></g>
+            <g class="scanner"><ellipse cx="200" cy="232" rx="34" ry="12" fill="url(#led)"/></g>
+          </g>
+          <path d="M102 211 Q200 193 298 211" fill="none" stroke-width="10"/>
+          <rect x="88" y="210" width="16" height="22" rx="4" fill="url(#chromeDark)" stroke-width="4"/>
+          <rect x="296" y="210" width="16" height="22" rx="4" fill="url(#chromeDark)" stroke-width="4"/>
+        </g>
+        <!-- Antenne -->
+        <g stroke="#14161c" stroke-width="5" stroke-linecap="round">
+          <path d="M302 130 L330 70" />
+        </g>
+        <circle class="blink" cx="332" cy="64" r="9" fill="#ff2b4f" stroke="#14161c" stroke-width="4"/>
       </svg>
     </div>
-    <div class="row bottom">
-      <div class="hint" id="hint">↖ schnapp dir einen Buchstaben &amp; wirf ihn!</div>
-      <div class="btns">
-        <button id="shake">Schütteln</button>
-        <button id="order">Aufräumen</button>
+    <h1 id="name" aria-label="SAMMY">SAMMY</h1>
+    </div>
+
+    <div class="osd">
+      <div class="row">
+        <div class="live"><i></i>LIVE</div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.7em">
+          <div class="chan">SAMMY&nbsp;TV</div>
+          <button class="snd" id="snd" type="button">🔇 KLICK FÜR TON</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="tc" id="tc">00:00:00:00</div>
+        <div>sammy.designstube.de</div>
       </div>
     </div>
+
+    <div class="ticker" aria-hidden="true">
+      <span class="tag">NEWS</span>
+      <span class="run" id="run"></span>
+    </div>
+
+    <div class="scan"></div>
+    <div class="roll"></div>
+    <div class="flicker"></div>
+    <div class="glass"></div>
   </div>
 
 <script>
 (() => {
-  const WORD = 'SAMMY';
-  const COLORS = ['#ff4fa3', '#b8ff2c', '#3de0ff', '#ff8a1f', '#8b5cff'];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const touch = matchMedia('(hover: none)').matches;
-  const wordEl = document.getElementById('word');
-
-  // Laufbänder füllen
-  const fill = (el, txt) => { el.textContent = (txt + '   ').repeat(16); };
-  fill(document.getElementById('m1'), 'SAMMY ✦ SAMMY ✦ SAMMY ✦');
-  fill(document.getElementById('m2'), 'HI! ★ HI! ★ HI! ★');
-  if (touch) document.getElementById('hint').textContent = 'schnapp dir einen Buchstaben!';
-
-  // Buchstaben anlegen
-  const L = [...WORD].map((ch, i) => {
-    const el = document.createElement('div');
-    el.className = 'letter';
-    el.textContent = ch;
-    el.style.color = COLORS[i % COLORS.length];
-    wordEl.appendChild(el);
-    return { el, ch, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0, w: 0, h: 0, r: 0, tx: 0, ty: 0, ph: Math.random() * 6.28 };
-  });
-
-  let W, H, mode = 'order', grabbed = null, last = 0;
-  const G = () => H * 0.0016;
-
-  function layout(first) {
-    W = innerWidth; H = innerHeight;
-    const size = Math.min(W * 0.21, H * 0.36);
-    L.forEach(l => { l.el.style.fontSize = size + 'px'; });
-    L.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; l.r = Math.min(l.w, l.h) * 0.5; });
-    const gap = size * 0.02;
-    const total = L.reduce((s, l) => s + l.w, 0) + gap * (L.length - 1);
-    let x = (W - total) / 2;
-    L.forEach((l, i) => {
-      l.tx = x + l.w / 2;
-      l.ty = H * 0.47 + (i % 2 ? size * 0.04 : -size * 0.04);
-      x += l.w + gap;
-      if (first) {
-        l.x = l.tx + (Math.random() - 0.5) * W * 0.3;
-        l.y = -l.h - Math.random() * H * 0.6;
-        l.a = (Math.random() - 0.5) * 1.2;
-        l.delay = i * 110;
-      }
-      l.x = Math.min(Math.max(l.x, l.w / 2), W - l.w / 2);
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const tv = document.getElementById('tv');
+  const nameEl = document.getElementById('name');
+  const headEl = document.getElementById('head');
+  const bars = [...document.querySelectorAll('#mouthBars .bar')];
+  let talking = false;
+  function setBars(talk) {
+    bars.forEach((b, i) => {
+      const mid = 1 - Math.abs(i - 4.5) / 5;
+      const h = talk ? 8 + Math.random() * 46 : 6 + mid * 6;
+      b.setAttribute('y', 322 - h / 2 + (talk ? 0 : mid * 8));
+      b.setAttribute('height', h);
     });
   }
+  setBars(false);
+  let jx = 0, jy = 0, jr = 0;
+  const talk = on => { talking = on; setBars(true); };
+  const jerk = (x, y, r) => { jx = x; jy = y; jr = r; };
 
-  function render() {
-    for (const l of L) {
-      l.el.style.transform = `translate(${l.x - l.w / 2}px, ${l.y - l.h / 2}px) rotate(${l.a}rad)`;
+  document.getElementById('run').textContent =
+    '+++ SAMMY TV – DIE SENDUNG AUS DER ZUKUNFT +++ BILD GESTÖRT? EINFACH KLICKEN +++ HEUTE: GITTER, GLITCH & GUTE LAUNE +++ BLEIBEN SIE DRAN +++';
+
+  /* ---------- Farbsätze ---------- */
+  const SETS = [
+    ['#00e5ff', '#ff2bd6', '#ffe600', '#3dff6b', '#ff7a00', '#3d5bff'],
+    ['#ff1e3c', '#ffe600', '#ff7a00', '#ff2bd6', '#ffffff', '#ffb000'],
+    ['#3dff6b', '#00e5ff', '#b6ff00', '#00ffa8', '#3d5bff', '#ffffff'],
+    ['#b56bff', '#ff2bd6', '#00e5ff', '#ffffff', '#6b8cff', '#ff6bcb']
+  ];
+  let set = 0;
+
+  /* ---------- Drahtgitter-Würfel ---------- */
+  // Jede Würfelfläche bekommt ein Linienraster in eigener Farbe
+  const N = 4; // Linien pro Richtung und Fläche
+  const lines = [];
+  const faces = [
+    { axis: 'x', s: -1 }, { axis: 'x', s: 1 },
+    { axis: 'y', s: -1 }, { axis: 'y', s: 1 },
+    { axis: 'z', s: -1 }, { axis: 'z', s: 1 }
+  ];
+  faces.forEach((f, fi) => {
+    for (let k = 0; k <= N; k++) {
+      const u = -1 + (2 * k) / N;
+      const p = (a, b) => {
+        if (f.axis === 'x') return [f.s, a, b];
+        if (f.axis === 'y') return [a, f.s, b];
+        return [a, b, f.s];
+      };
+      lines.push({ a: p(u, -1), b: p(u, 1), c: fi });
+      lines.push({ a: p(-1, u), b: p(1, u), c: fi });
+    }
+  });
+
+  let W, H, DPR;
+  function resize() {
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    W = canvas.width = Math.floor(canvas.clientWidth * DPR);
+    H = canvas.height = Math.floor(canvas.clientHeight * DPR);
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  let ay = 0.6, ax = 0.35, az = 0, dir = 1;
+  let freezeUntil = 0, nextFreeze = 1500;
+
+  function rot([x, y, z]) {
+    let c = Math.cos(ay), s = Math.sin(ay);
+    [x, z] = [x * c + z * s, -x * s + z * c];
+    c = Math.cos(ax); s = Math.sin(ax);
+    [y, z] = [y * c - z * s, y * s + z * c];
+    c = Math.cos(az); s = Math.sin(az);
+    [x, y] = [x * c - y * s, x * s + y * c];
+    return [x, y, z];
+  }
+  function proj([x, y, z]) {
+    const cam = 2.2, f = Math.max(W, H) * 0.95;
+    const d = cam - z;
+    return [W / 2 + (x * f) / d, H / 2 + (y * f) / d, d];
+  }
+
+  function draw() {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    const cols = SETS[set];
+    // nach Tiefe sortieren, hintere Linien zuerst
+    const segs = lines.map(l => {
+      const A = proj(rot(l.a)), B = proj(rot(l.b));
+      return { A, B, d: (A[2] + B[2]) / 2, c: cols[l.c] };
+    }).sort((p, q) => q.d - p.d);
+    ctx.lineCap = 'square';
+    for (const s of segs) {
+      const w = Math.max(2, 26 / s.d) * DPR;
+      ctx.strokeStyle = s.c;
+      ctx.globalAlpha = 0.18;
+      ctx.lineWidth = w * 2.6;
+      ctx.beginPath(); ctx.moveTo(s.A[0], s.A[1]); ctx.lineTo(s.B[0], s.B[1]); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(s.A[0], s.A[1]); ctx.lineTo(s.B[0], s.B[1]); ctx.stroke();
     }
   }
 
-  function step(now) {
-    const dt = Math.min(2, (now - last) / 16.67 || 1); last = now;
-    const t = now / 1000;
 
-    for (const l of L) {
-      if (l === grabbed) continue;
-      if (mode === 'order') {
-        if (l.delay > 0) { l.delay -= 16.67 * dt; continue; }
-        const bob = reduced ? 0 : Math.sin(t * 2 + l.ph) * H * 0.008;
-        l.vx += (l.tx - l.x) * 0.06 * dt;
-        l.vy += (l.ty + bob - l.y) * 0.06 * dt;
-        l.va += (Math.sin(t * 1.6 + l.ph) * (reduced ? 0 : 0.05) - l.a) * 0.08 * dt;
-        l.vx *= 0.82; l.vy *= 0.82; l.va *= 0.8;
-      } else {
-        l.vy += G() * dt;
-        l.vx *= 0.995; l.vy *= 0.995; l.va *= 0.985;
-      }
-      l.x += l.vx * dt; l.y += l.vy * dt; l.a += l.va * dt;
-
-      if (mode === 'chaos') {
-        const hw = l.w / 2, hh = l.h / 2;
-        if (l.y + hh > H) {
-          l.y = H - hh;
-          if (l.vy > 0) l.vy *= -0.5;
-          l.vx *= 0.9;
-          l.va = l.va * 0.7 + (-l.a) * 0.15; // landet wieder aufrecht
-          if (Math.abs(l.vy) < 1) l.vy = 0;
-        }
-        if (l.y - hh < -H * 0.5) { l.y = -H * 0.5 + hh; l.vy = Math.abs(l.vy) * 0.5; }
-        if (l.x - hw < 0) { l.x = hw; l.vx = Math.abs(l.vx) * 0.7; l.va += 0.05; }
-        if (l.x + hw > W) { l.x = W - hw; l.vx = -Math.abs(l.vx) * 0.7; l.va -= 0.05; }
-      }
-    }
-
-    // Buchstaben stoßen sich gegenseitig ab
-    if (mode === 'chaos') {
-      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-        const a = L[i], b = L[j];
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-        const min = a.r + b.r;
-        if (d < min) {
-          const nx = dx / d, ny = dy / d, push = (min - d) / 2;
-          if (a !== grabbed) { a.x -= nx * push; a.y -= ny * push; }
-          if (b !== grabbed) { b.x += nx * push; b.y += ny * push; }
-          const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-          if (rv < 0) {
-            const imp = -rv * 0.8;
-            if (a !== grabbed) { a.vx -= nx * imp; a.vy -= ny * imp; a.va -= imp * 0.01; }
-            if (b !== grabbed) { b.vx += nx * imp; b.vy += ny * imp; b.va += imp * 0.01; }
-          }
-        }
-      }
-    }
-
-    render();
-    requestAnimationFrame(step);
+  /* ---------- Sound (Web Audio, ohne Dateien) ---------- */
+  let AC = null, master = null, humGain = null, muted = false, noiseBuf = null;
+  const sndBtn = document.getElementById('snd');
+  function updBtn() { sndBtn.textContent = !AC ? '🔇 KLICK FÜR TON' : (muted ? '🔇 TON AUS' : '🔊 TON AN'); }
+  function initAudio() {
+    if (AC) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    AC = new Ctx();
+    master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+    // Rauschen vorbereiten
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 1, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // leises Röhren-Brummen
+    humGain = AC.createGain(); humGain.gain.value = 0.035;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+    [50, 100.6, 150.3].forEach((f, i) => {
+      const o = AC.createOscillator(); o.type = i ? 'sine' : 'sawtooth'; o.frequency.value = f;
+      const g = AC.createGain(); g.gain.value = i ? 0.35 : 0.6;
+      o.connect(g).connect(lp); o.start();
+    });
+    lp.connect(humGain).connect(master);
+    updBtn();
   }
+  const live = () => AC && !muted && AC.state === 'running';
 
-  // Ziehen & Werfen
-  let px = 0, py = 0, pt = 0, offX = 0, offY = 0;
-  L.forEach(l => {
-    l.el.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      grabbed = l; mode = 'chaos';
-      l.el.classList.add('grab'); l.el.style.zIndex = 5;
-      l.el.setPointerCapture(e.pointerId);
-      offX = e.clientX - l.x; offY = e.clientY - l.y;
-      px = e.clientX; py = e.clientY; pt = performance.now();
-      l.vx = l.vy = 0;
-      L.forEach(o => { if (o !== l) o.el.style.zIndex = 1; });
-    });
-    l.el.addEventListener('pointermove', e => {
-      if (grabbed !== l) return;
-      const now = performance.now(), d = Math.max(8, now - pt) / 16.67;
-      l.vx = (e.clientX - px) / d; l.vy = (e.clientY - py) / d;
-      l.x = e.clientX - offX; l.y = e.clientY - offY;
-      l.va = l.vx * 0.004;
-      px = e.clientX; py = e.clientY; pt = now;
-    });
-    const release = () => {
-      if (grabbed !== l) return;
-      const cap = H * 0.06;
-      l.vx = Math.max(-cap, Math.min(cap, l.vx));
-      l.vy = Math.max(-cap, Math.min(cap, l.vy));
-      l.va = l.vx * 0.01;
-      l.el.classList.remove('grab');
-      grabbed = null;
-    };
-    l.el.addEventListener('pointerup', release);
-    l.el.addEventListener('pointercancel', release);
+  function noise(dur, type, f0, f1, vol, delay = 0) {
+    const t = AC.currentTime + delay;
+    const src = AC.createBufferSource(); src.buffer = noiseBuf;
+    const bp = AC.createBiquadFilter(); bp.type = type; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = AC.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(bp).connect(g).connect(master);
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  }
+  function tone(type, f0, f1, dur, vol, delay = 0) {
+    const t = AC.currentTime + delay;
+    const o = AC.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  // Klick: Kanalwechsel mit Rauschen und Abwärts-Sweep
+  function sfxZap() {
+    if (!live()) return;
+    noise(0.32, 'bandpass', 4000, 300, 0.55);
+    tone('square', 1400, 90, 0.28, 0.12);
+    tone('sawtooth', 60, 40, 0.2, 0.15, 0.02);
+  }
+  // Stottern: Roboter-Silbe (zwei schnelle Töne + Zischlaut)
+  function sfxSyllable() {
+    if (!live()) return;
+    const base = 180 + Math.random() * 260;
+    tone('square', base * 2.2, base * 1.6, 0.06, 0.07);
+    tone('sawtooth', base, base * (0.8 + Math.random() * 0.6), 0.09, 0.09, 0.04);
+    if (Math.random() < 0.5) noise(0.05, 'highpass', 5000, 7000, 0.18);
+  }
+  // Einfrieren: kurzes Bandknacken
+  function sfxFreeze() {
+    if (!live()) return;
+    noise(0.04, 'bandpass', 1800, 900, 0.25);
+    tone('sine', 1200, 1100, 0.03, 0.04);
+  }
+  sndBtn.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if (!AC) { initAudio(); sfxZap(); return; }
+    muted = !muted;
+    humGain.gain.setTargetAtTime(muted ? 0 : 0.035, AC.currentTime, 0.05);
+    updBtn();
   });
 
-  function shake() {
-    mode = 'chaos';
-    L.forEach(l => {
-      l.vy -= H * (0.025 + Math.random() * 0.03);
-      l.vx += (Math.random() - 0.5) * W * 0.04;
-      l.va += (Math.random() - 0.5) * 0.4;
+  /* ---------- Stotter-Effekte ---------- */
+  const STUTTER = ['S-S-S-SAMMY', 'SA-SA-SAMMY', 'SAMMY-MY-MY', 'S-SAM-SAMMY'];
+  let busy = false;
+  function stutter(strong) {
+    if (busy) return; busy = true;
+    const steps = [];
+    const word = STUTTER[(Math.random() * STUTTER.length) | 0];
+    steps.push(() => { nameEl.classList.add('rgb'); headEl.classList.add('rgb'); nameEl.style.transform = 'skewX(-6deg) translateX(-10px)'; jerk(-14, 4, -6); talk(true); });
+    steps.push(() => { nameEl.style.transform = 'skewX(-6deg) translateX(12px) scale(1.04)'; jerk(12, -6, 5); talk(false); });
+    if (strong || Math.random() < 0.6) {
+      steps.push(() => { nameEl.classList.add('stut'); nameEl.textContent = word; talk(true); jerk(-6, -10, -3); });
+      steps.push(() => { nameEl.style.transform = 'skewX(-6deg) translateY(-6px)'; talk(false); jerk(8, 2, 7); });
+      steps.push(() => { talk(true); jerk(0, -12, -2); });
+      steps.push(() => { nameEl.style.transform = 'skewX(-6deg) translateX(6px)'; talk(false); jerk(-10, 0, 4); });
+    }
+    steps.push(() => {
+      nameEl.classList.remove('rgb', 'stut'); nameEl.textContent = 'SAMMY';
+      headEl.classList.remove('rgb'); talking = false; setBars(false); jerk(0, 0, 0);
+      nameEl.style.transform = ''; busy = false;
     });
+    steps.forEach((fn, i) => setTimeout(() => { fn(); if (i < steps.length - 1) sfxSyllable(); }, i * 110));
   }
-  function order() { mode = 'order'; L.forEach(l => { l.delay = 0; l.va += (Math.random() - 0.5) * 0.3; }); }
 
-  document.getElementById('shake').addEventListener('click', shake);
-  document.getElementById('order').addEventListener('click', order);
-  addEventListener('keydown', e => {
-    if (e.code === 'Space') { e.preventDefault(); shake(); }
-    if (e.key === 'Escape' || e.key === 'Enter') order();
-  });
+  /* ---------- Zeitcode ---------- */
+  const tc = document.getElementById('tc');
+  const t0 = performance.now();
+  const two = n => String(n).padStart(2, '0');
 
-  let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => layout(false), 100); });
+  let last = performance.now(), nextStutter = 2500;
+  function loop(now) {
+    const dt = Math.min(50, now - last); last = now;
+    const el = now - t0;
 
-  layout(true);
-  if (reduced) L.forEach(l => { l.x = l.tx; l.y = l.ty; l.a = 0; l.delay = 0; });
-  render();
-  document.body.classList.remove('intro');
-  requestAnimationFrame(t => { last = t; step(t); });
+    // Ruckelnde Drehung: läuft, friert kurz ein, springt weiter
+    if (now > freezeUntil) {
+      ay += dir * dt * 0.00042;
+      ax = 0.35 + Math.sin(el * 0.00031) * 0.28;
+      az = Math.sin(el * 0.00019) * 0.18;
+    }
+    if (el > nextFreeze) {
+      freezeUntil = now + 120 + Math.random() * 260;
+      sfxFreeze();
+      nextFreeze = el + 1400 + Math.random() * 2600;
+      ay += dir * (0.08 + Math.random() * 0.15);
+    }
+    if (el > nextStutter) { stutter(false); nextStutter = el + 2600 + Math.random() * 3200; }
+
+    draw();
+
+    if (busy && Math.random() < 0.5) setBars(true);
+
+    // Kopf: leichtes Wippen, beim Einfrieren stehen bleiben
+    if (now > freezeUntil) {
+      const r = Math.sin(el * 0.0016) * 3 + jr;
+      const y = Math.sin(el * 0.0023) * 5 + jy;
+      headEl.style.transform = `translate(${jx}px, ${y}px) rotate(${r}deg)`;
+    }
+
+    const fr = Math.floor(el / 40) % 25, s = Math.floor(el / 1000);
+    tc.textContent = `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}:${two(fr)}`;
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- Klick: Kanal stören ---------- */
+  function zap() {
+    initAudio();
+    if (AC && AC.state === 'suspended') AC.resume();
+    sfxZap();
+    set = (set + 1) % SETS.length;
+    dir *= -1;
+    ay += 0.4;
+    tv.classList.remove('jolt'); void tv.offsetWidth; tv.classList.add('jolt');
+    stutter(true);
+  }
+  addEventListener('pointerdown', zap);
+  addEventListener('keydown', e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); zap(); } });
+
+  if (reduced) draw();
+  else requestAnimationFrame(loop);
 })();
 </script>
 </body>
